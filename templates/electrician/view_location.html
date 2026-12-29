@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Customer Location{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .map-container { height: 450px; border-radius: 15px; overflow: hidden; }
+    .info-card { background: #f8f9fa; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+    .distance-badge { font-size: 1.2rem; font-weight: bold; }
+    .distance-close { color: #28a745; }
+    .distance-medium { color: #ffc107; }
+    .distance-far { color: #dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Job Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-card">
+                        <p><strong><i class="fas fa-tag"></i> Job ID:</strong> #{{ job.id }}</p>
+                        <p><strong><i class="fas fa-user"></i> Customer:</strong> {{ job.customer.username }}</p>
+                        <p><strong><i class="fas fa-phone"></i> Phone:</strong> {{ job.customer.phone|default:"Not provided" }}</p>
+                        <p><strong><i class="fas fa-tools"></i> Problem:</strong> {{ job.problem_type }}</p>
+                        <p><strong><i class="fas fa-file-alt"></i> Description:</strong> {{ job.description|truncatechars:100 }}</p>
+                    </div>
+                    
+                    <div class="info-card">
+                        <h6><i class="fas fa-location-dot"></i> Location Information</h6>
+                        <hr>
+                        <p><strong>Customer Address:</strong><br>
+                        <small class="text-muted">{{ job.address|default:"Address not provided" }}</small></p>
+                        <p><strong>GPS Coordinates:</strong><br>
+                        <small>Lat: {{ job.location_lat }}, Lng: {{ job.location_lng }}</small></p>
+                    </div>
+                    
+                    <div class="info-card">
+                        <h6><i class="fas fa-route"></i> Distance Information</h6>
+                        <hr>
+                        <p><strong>Distance from you:</strong><br>
+                        <span class="distance-badge 
+                            {% if distance < 2 %}distance-close
+                            {% elif distance < 5 %}distance-medium
+                            {% else %}distance-far{% endif %}">
+                            {{ distance }} km
+                        </span></p>
+                        <p><strong>Estimated travel time:</strong><br>
+                        <i class="fas fa-clock"></i> {{ travel_time }} minutes</p>
+                        {% if distance < 2 %}
+                            <p class="text-success"><i class="fas fa-smile"></i> Very close! You can reach quickly.</p>
+                        {% elif distance < 5 %}
+                            <p class="text-warning"><i class="fas fa-car"></i> Moderate distance. Plan accordingly.</p>
+                        {% else %}
+                            <p class="text-danger"><i class="fas fa-hourglass-half"></i> Far location. Consider travel time.</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="https://www.google.com/maps/dir/?api=1&destination={{ job.location_lat }},{{ job.location_lng }}" 
+                           target="_blank" class="btn btn-primary">
+                            <i class="fas fa-directions"></i> Get Directions (Google Maps)
+                        </a>
+                        <a href="{% url 'electrician:todo' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Todo List
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-map-marker-alt"></i> Customer Location Map</h5>
+                </div>
+                <div class="card-body p-2">
+                    <div id="map" class="map-container"></div>
+                    <small class="text-muted mt-2 d-block">
+                        <i class="fas fa-info-circle"></i> 
+                        📍 <span style="color: red;">Red marker</span>: Customer Location | 
+                        🟢 <span style="color: green;">Green marker</span>: Your Location | 
+                        🔵 <span style="color: blue;">Blue line</span>: Recommended Route
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Get values from Django template as strings and convert to numbers
+    var customerLat = parseFloat("{{ job.location_lat }}");
+    var customerLng = parseFloat("{{ job.location_lng }}");
+    var electricianLat = parseFloat("{{ electrician_lat }}");
+    var electricianLng = parseFloat("{{ electrician_lng }}");
+    var distanceValue = parseFloat("{{ distance }}");
+    
+    var centerLat = (customerLat + electricianLat) / 2;
+    var centerLng = (customerLng + electricianLng) / 2;
+    
+    var map = L.map('map').setView([centerLat, centerLng], 12);
+    
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; <a href="https://www.esri.com/">Esri</a>',
+        maxZoom: 18
+    }).addTo(map);
+    
+    var customerIcon = L.divIcon({
+        html: '<i class="fas fa-map-marker-alt" style="color: #dc3545; font-size: 32px; text-shadow: 0 0 2px white;"></i>',
+        iconSize: [32, 32],
+        className: 'custom-icon',
+        popupAnchor: [0, -15]
+    });
+    
+    L.marker([customerLat, customerLng], { icon: customerIcon })
+        .addTo(map)
+        .bindPopup(`
+            <strong>📍 Customer Location</strong><br>
+            {{ job.customer.username }}<br>
+            <small>{{ job.address|truncatechars:60 }}</small>
+        `)
+        .openPopup();
+    
+    var myIcon = L.divIcon({
+        html: '<i class="fas fa-location-dot" style="color: #28a745; font-size: 32px; text-shadow: 0 0 2px white;"></i>',
+        iconSize: [32, 32],
+        className: 'custom-icon',
+        popupAnchor: [0, -15]
+    });
+    
+    L.marker([electricianLat, electricianLng], { icon: myIcon })
+        .addTo(map)
+        .bindPopup(`
+            <strong>🟢 Your Location</strong><br>
+            Current position
+        `);
+    
+    var routeLine = L.polyline([[electricianLat, electricianLng], [customerLat, customerLng]], {
+        color: '#1a73e8',
+        weight: 4,
+        dashArray: '8, 8',
+        opacity: 0.8,
+        lineCap: 'round'
+    }).addTo(map);
+    
+    // Add distance label in the middle of the route
+    var midLat = (customerLat + electricianLat) / 2;
+    var midLng = (customerLng + electricianLng) / 2;
+    
+    L.marker([midLat, midLng], {
+        icon: L.divIcon({
+            html: '<div style="background: #1a73e8; color: white; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: bold;">' + distanceValue + ' km</div>',
+            iconSize: [60, 25],
+            className: 'distance-label'
+        })
+    }).addTo(map);
+    
+    var bounds = L.latLngBounds([[customerLat, customerLng], [electricianLat, electricianLng]]);
+    map.fitBounds(bounds, { padding: [50, 50] });
+    
+    map.zoomControl.setPosition('topright');
+    
+    L.control.scale({ metric: true, imperial: false }).addTo(map);
+</script>
+{% endblock %}

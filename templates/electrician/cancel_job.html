@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Cancel Job{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-danger text-white text-center py-3">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2 d-block"></i>
+                <h3 class="mb-0">Cancel Job</h3>
+                <p class="mb-0 small">Job #{{ job.id }} - {{ job.customer.username }}</p>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>You are about to cancel this job.</strong>
+                    <br>
+                    Please provide a reason for cancellation. This will be shared with the customer.
+                </div>
+                
+                <div class="bg-light p-3 rounded mb-4">
+                    <p><strong><i class="fas fa-user"></i> Customer:</strong> {{ job.customer.username }}</p>
+                    <p><strong><i class="fas fa-tools"></i> Problem:</strong> {{ job.problem_type }}</p>
+                    <p><strong><i class="fas fa-flag"></i> Priority:</strong> {{ job.priority|title }}</p>
+                    <p><strong><i class="fas fa-map-marker-alt"></i> Distance:</strong> {{ job.distance|default:"Calculating..." }} km</p>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-pen me-1"></i> Cancellation Reason <span class="text-danger">*</span>
+                        </label>
+                        <textarea name="cancel_reason" class="form-control" rows="4" 
+                                  placeholder="Please explain why you are cancelling this job..." required></textarea>
+                        <small class="text-muted">This reason will be shared with the customer.</small>
+                    </div>
+                    
+                    <div class="d-flex gap-3 mt-3">
+                        <button type="submit" class="btn btn-danger flex-grow-1">
+                            <i class="fas fa-times"></i> Confirm Cancellation
+                        </button>
+                        <a href="{% url 'electrician:todo' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

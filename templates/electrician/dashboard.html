@@ -1,0 +1,600 @@
+{% extends 'base.html' %}
+{% block title %}Electrician Dashboard{% endblock %}
+{% block content %}
+<div class="container">
+    
+    <!-- ✅ Welcome Section - Regular Color -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <h2 class="mb-0 text-dark">
+                                <i class="fas fa-bolt me-2 text-warning"></i> Welcome, {{ user.first_name|default:user.username }}!
+                            </h2>
+                            <p class="mb-0 mt-2 text-muted">
+                                <i class="fas fa-calendar-alt me-1"></i> 
+                                {% now "l, F j, Y" %}
+                                <span class="mx-2">|</span>
+                                <i class="fas fa-clock me-1"></i> 
+                                {% now "h:i A" %}
+                            </p>
+                        </div>
+                        <div class="text-end mt-2 mt-md-0">
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'electrician:toggle_availability' %}" 
+                                   class="btn {% if user.electrician_profile.is_available %}btn-success{% else %}btn-secondary{% endif %} me-2">
+                                    <i class="fas {% if user.electrician_profile.is_available %}fa-toggle-on{% else %}fa-toggle-off{% endif %} me-1"></i>
+                                    {% if user.electrician_profile.is_available %}
+                                        Available
+                                    {% else %}
+                                        Unavailable
+                                    {% endif %}
+                                </a>
+                                <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#locationModal">
+                                    <i class="fas fa-map-marker-alt me-1"></i> Update Location
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ✅ Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'electrician:feed' %}" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white">
+                    <div class="stat-icon bg-primary bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-bell fa-2x text-primary"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ available_count }}</h3>
+                    <p class="text-muted mb-0">Available Requests</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'electrician:todo' %}?filter=active" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white">
+                    <div class="stat-icon bg-warning bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-tasks fa-2x text-warning"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ active_count }}</h3>
+                    <p class="text-muted mb-0">Active Jobs</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'electrician:completed_jobs' %}" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white">
+                    <div class="stat-icon bg-success bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-check-circle fa-2x text-success"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ total_jobs }}</h3>
+                    <p class="text-muted mb-0">Total Completed</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'electrician:earnings' %}" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white">
+                    <div class="stat-icon bg-info bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-rupee-sign fa-2x text-info"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">Rs {{ total_earnings|floatformat:0 }}</h3>
+                    <p class="text-muted mb-0">Total Earnings</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+    </div>
+    
+    <!-- ✅ Status Alert -->
+    <div class="alert {% if user.electrician_profile.is_available %}alert-success{% else %}alert-warning{% endif %} mb-4 d-flex align-items-center">
+        <i class="fas {% if user.electrician_profile.is_available %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %} fa-lg me-3"></i>
+        <div>
+            You are currently <strong>{% if user.electrician_profile.is_available %}Available{% else %}Unavailable{% endif %}</strong>
+            {% if not user.electrician_profile.is_available %}
+                - Click the <strong>"Unavailable"</strong> button above to start receiving job requests.
+            {% else %}
+                - You're ready to accept jobs. Keep your location updated!
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- ✅ Live Feed -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-rss me-2"></i> Live Feed - Available Requests
+                <span class="badge bg-light text-dark ms-2">{{ feed_jobs|length }}</span>
+            </h5>
+            <small class="text-white-50">
+                <i class="fas fa-map-marker-alt me-1"></i> Within 10km 
+                <span class="mx-1">|</span> 
+                <i class="fas fa-exclamation-circle me-1"></i> Emergency first
+            </small>
+        </div>
+        <div class="card-body p-0">
+            {% if feed_jobs %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Priority</th>
+                                <th>Customer</th>
+                                <th>Problem</th>
+                                <th>Distance</th>
+                                <th>Price</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in feed_jobs %}
+                            <tr class="
+                                {% if item.priority == 'emergency' %}table-danger
+                                {% elif item.priority == 'urgent' %}table-warning
+                                {% else %}table-success{% endif %}
+                            ">
+                                <td>
+                                    {% if item.priority == 'emergency' %}
+                                        <span class="badge-emergency">🔴 EMERGENCY</span>
+                                    {% elif item.priority == 'urgent' %}
+                                        <span class="badge-urgent">🟡 URGENT</span>
+                                    {% else %}
+                                        <span class="badge-normal">🟢 NORMAL</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong><i class="fas fa-user-circle"></i> {{ item.customer_name }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ item.customer_phone|default:"No phone" }}</small>
+                                </td>
+                                <td>
+                                    <strong>{{ item.problem_type }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ item.created_at|date:"M d, H:i" }}</small>
+                                </td>
+                                <td>
+                                    <span class="fw-bold 
+                                        {% if item.distance < 2 %}text-success
+                                        {% elif item.distance < 5 %}text-warning
+                                        {% else %}text-danger{% endif %}">
+                                        <i class="fas fa-map-marker-alt"></i> {{ item.distance_display }}
+                                    </span>
+                                    <br>
+                                    <small>🚗 
+                                        {% if item.distance < 2 %}5-10 min
+                                        {% elif item.distance < 5 %}10-20 min
+                                        {% else %}20-40 min{% endif %}
+                                    </small>
+                                </td>
+                                <td><strong>Rs {{ item.price }}</strong></td>
+                                <td>
+                                    {% if user.electrician_profile.is_available %}
+                                        <a href="{% url 'electrician:accept_job' item.id %}" 
+                                           class="btn btn-sm btn-primary"
+                                           data-bs-toggle="tooltip" title="Accept this job">
+                                            <i class="fas fa-check-circle"></i> Accept
+                                        </a>
+                                    {% else %}
+                                        <button class="btn btn-sm btn-secondary" disabled data-bs-toggle="tooltip" title="You are currently unavailable">
+                                            <i class="fas fa-ban"></i> Unavailable
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                    <h5>No available requests within 10km</h5>
+                    <p class="text-muted">Update your location or check back later</p>
+                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#locationModal">
+                        <i class="fas fa-map-marker-alt me-2"></i> Update Location
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- ✅ Quick Tips -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-secondary text-white">
+            <i class="fas fa-info-circle me-2"></i> Quick Tips for Success
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <ul class="mb-0 list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                            <strong>Update your location</strong> - Helps calculate accurate distances
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-toggle-on text-success me-2"></i>
+                            <strong>Toggle availability</strong> - Turn on/off to receive job requests
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-money-bill-wave text-warning me-2"></i>
+                            <strong>Add extra charges</strong> - For parts or extra labour
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <ul class="mb-0 list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-route text-info me-2"></i>
+                            <strong>Navigate</strong> - Use Google Maps to reach customer location
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-sync-alt text-primary me-2"></i>
+                            <strong>Update status</strong> - Keep customers informed
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-star text-warning me-2"></i>
+                            <strong>Get good ratings</strong> - More jobs, more earnings
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Location Modal -->
+<div class="modal fade" id="locationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-map-marked-alt me-2"></i> Update Your Location
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="locationMap" style="height: 400px; border-radius: 10px; margin-bottom: 15px;"></div>
+                
+                <form method="post" action="{% url 'electrician:update_location' %}" id="locationForm">
+                    {% csrf_token %}
+                    
+                    <div class="row g-2">
+                        <div class="col-md-8">
+                            <button type="button" class="btn btn-primary w-100" id="getCurrentLocationBtn">
+                                <i class="fas fa-crosshairs me-2"></i> Use My Current Location
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-warning w-100" id="resetLocationBtn">
+                                <i class="fas fa-undo me-2"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Latitude</label>
+                            <input type="text" name="lat" id="locationLat" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Longitude</label>
+                            <input type="text" name="lng" id="locationLng" class="form-control" readonly>
+                        </div>
+                    </div>
+                    
+                    <div id="locationMsg" class="text-center mt-2"></div>
+                    
+                    <button type="submit" class="btn btn-success w-100 mt-3">
+                        <i class="fas fa-save me-2"></i> Save Location
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    let locationMap, locationMarker;
+    let currentLat = "{{ electrician_lat|default:'27.7172' }}";
+    let currentLng = "{{ electrician_lng|default:'85.3240' }}";
+    
+    function initLocationMap(lat, lng) {
+        if (locationMap) {
+            locationMap.remove();
+        }
+        
+        locationMap = L.map('locationMap').setView([lat, lng], 14);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(locationMap);
+        
+        locationMarker = L.marker([lat, lng], { draggable: true }).addTo(locationMap);
+        
+        locationMarker.on('dragend', function(e) {
+            let pos = locationMarker.getLatLng();
+            document.getElementById('locationLat').value = pos.lat.toFixed(6);
+            document.getElementById('locationLng').value = pos.lng.toFixed(6);
+        });
+        
+        locationMap.on('click', function(e) {
+            locationMarker.setLatLng(e.latlng);
+            document.getElementById('locationLat').value = e.latlng.lat.toFixed(6);
+            document.getElementById('locationLng').value = e.latlng.lng.toFixed(6);
+        });
+    }
+    
+    // Use Current Location
+    document.getElementById('getCurrentLocationBtn')?.addEventListener('click', function() {
+        document.getElementById('locationMsg').innerHTML = '<span class="text-info"><i class="fas fa-spinner fa-spin"></i> Getting your location...</span>';
+        
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    let lat = position.coords.latitude;
+                    let lng = position.coords.longitude;
+                    
+                    locationMap.setView([lat, lng], 16);
+                    locationMarker.setLatLng([lat, lng]);
+                    
+                    document.getElementById('locationLat').value = lat.toFixed(6);
+                    document.getElementById('locationLng').value = lng.toFixed(6);
+                    
+                    document.getElementById('locationMsg').innerHTML = '<span class="text-success"><i class="fas fa-check-circle"></i> Location captured!</span>';
+                },
+                function(error) {
+                    let msg = 'Could not get location. ';
+                    if (error.code === error.PERMISSION_DENIED) {
+                        msg += 'Please allow location permission.';
+                    } else {
+                        msg += 'Please try again.';
+                    }
+                    document.getElementById('locationMsg').innerHTML = '<span class="text-danger">' + msg + '</span>';
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        } else {
+            document.getElementById('locationMsg').innerHTML = '<span class="text-danger">Geolocation not supported</span>';
+        }
+    });
+    
+    // Reset to Kathmandu
+    document.getElementById('resetLocationBtn')?.addEventListener('click', function() {
+        let lat = 27.7172;
+        let lng = 85.3240;
+        
+        locationMap.setView([lat, lng], 13);
+        locationMarker.setLatLng([lat, lng]);
+        document.getElementById('locationLat').value = lat.toFixed(6);
+        document.getElementById('locationLng').value = lng.toFixed(6);
+        document.getElementById('locationMsg').innerHTML = '<span class="text-info"><i class="fas fa-info-circle"></i> Reset to Kathmandu</span>';
+    });
+    
+    // Initialize map when modal opens
+    document.getElementById('locationModal')?.addEventListener('shown.bs.modal', function() {
+        setTimeout(function() {
+            let lat = parseFloat(document.getElementById('locationLat').value) || 27.7172;
+            let lng = parseFloat(document.getElementById('locationLng').value) || 85.3240;
+            initLocationMap(lat, lng);
+        }, 300);
+    });
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        let lat = parseFloat(document.getElementById('locationLat')?.value) || 27.7172;
+        let lng = parseFloat(document.getElementById('locationLng')?.value) || 85.3240;
+        initLocationMap(lat, lng);
+    });
+</script>
+
+<style>
+    .stat-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 1px solid rgba(0,0,0,0.05);
+        border-radius: 12px;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+        border-color: #1a73e8;
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    a.text-decoration-none {
+        color: inherit;
+    }
+    
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    }
+    
+    .badge-emergency {
+        background: #dc3545;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .badge-urgent {
+        background: #ffc107;
+        color: #212529;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .badge-normal {
+        background: #28a745;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    #locationMap {
+        border-radius: 10px;
+        border: 2px solid #dee2e6;
+    }
+    
+    .modal-content {
+        border-radius: 15px;
+    }
+    
+    .modal-header {
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .btn-group .btn {
+        border-radius: 5px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-group .btn:hover {
+        transform: translateY(-2px);
+    }
+    
+    .alert {
+        border-radius: 10px;
+    }
+    
+    .card {
+        border-radius: 12px;
+    }
+    
+    .card-header {
+        border-radius: 12px 12px 0 0 !important;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    .list-unstyled li {
+        padding: 4px 0;
+    }
+    
+    @media (max-width: 768px) {
+        .d-flex.justify-content-between {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 10px;
+        }
+        
+        .btn-group {
+            width: 100%;
+        }
+        
+        .btn-group .btn {
+            flex: 1;
+            font-size: 0.85rem;
+        }
+        
+        .stat-card {
+            min-height: 120px;
+            padding: 15px !important;
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+        }
+        
+        .stat-icon i {
+            font-size: 1.5rem !important;
+        }
+        
+        .alert {
+            font-size: 0.9rem;
+        }
+        
+        .card-header {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 5px;
+        }
+        
+        .card-header small {
+            font-size: 0.75rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .stat-card h3 {
+            font-size: 1.5rem;
+        }
+        
+        .stat-card p {
+            font-size: 0.8rem;
+        }
+        
+        .badge-emergency,
+        .badge-urgent,
+        .badge-normal {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+        }
+        
+        .table thead th {
+            font-size: 0.65rem;
+            padding: 6px 4px;
+        }
+        
+        .table td {
+            font-size: 0.7rem;
+            padding: 6px 4px;
+        }
+        
+        .btn-group .btn {
+            font-size: 0.7rem;
+            padding: 6px 10px;
+        }
+    }
+</style>
+
+<!-- ✅ Tooltip Initialization -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

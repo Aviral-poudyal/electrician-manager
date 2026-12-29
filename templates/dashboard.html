@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <!-- Card Header -->
+                <div class="card-header bg-primary text-white text-center py-4">
+                    <i class="fas fa-tachometer-alt fa-3x mb-3 d-block"></i>
+                    <h2 class="mb-0">Welcome to your Dashboard</h2>
+                    <p class="mb-0 opacity-75">{{ user.username }}</p>
+                </div>
+                
+                <div class="card-body p-4 text-center">
+                    // Role Icon
+                    <div class="mb-3">
+                        {% if user.role == 'customer' %}
+                            <i class="fas fa-user fa-3x text-primary"></i>
+                            <span class="badge bg-primary ms-2">Customer</span>
+                        {% elif user.role == 'electrician' %}
+                            <i class="fas fa-user-tie fa-3x text-success"></i>
+                            <span class="badge bg-success ms-2">Electrician</span>
+                        {% else %}
+                            <i class="fas fa-user-shield fa-3x text-danger"></i>
+                            <span class="badge bg-danger ms-2">Admin</span>
+                        {% endif %}
+                    </div>
+                    
+                    //Role Message
+                    <p class="text-muted mb-4">
+                        You are logged in as a 
+                        <strong>
+                            {% if user.role == 'customer' %}Customer
+                            {% elif user.role == 'electrician' %}Electrician
+                            {% else %}Admin{% endif %}
+                        </strong>
+                    </p>
+                    
+                    //Quick Stats
+                    <div class="row g-2 mb-4">
+                        <div class="col-4">
+                            <div class="border rounded p-2 bg-light">
+                                <small class="text-muted d-block">Role</small>
+                                <strong>{{ user.role|title }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2 bg-light">
+                                <small class="text-muted d-block">Username</small>
+                                <strong>{{ user.username }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2 bg-light">
+                                <small class="text-muted d-block">Status</small>
+                                <strong class="text-success">Online</strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    // Dashboard Button
+                    <a href="
+                        {% if user.role == 'customer' %}
+                            {% url 'customer:dashboard' %}
+                        {% elif user.role == 'electrician' %}
+                            {% url 'electrician:dashboard' %}
+                        {% else %}
+                            /admin/
+                        {% endif %}
+                    " class="btn btn-primary btn-lg w-100 rounded-pill">
+                        <i class="fas fa-arrow-right me-2"></i> 
+                        Go to 
+                        {% if user.role == 'customer' %}Customer
+                        {% elif user.role == 'electrician' %}Electrician
+                        {% else %}Admin{% endif %} Dashboard
+                    </a>
+                    
+                    // Quick Links
+                    <div class="mt-4 d-flex justify-content-center gap-3">
+                        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-user"></i> Profile
+                        </a>
+                        {% if user.role == 'customer' %}
+                            <a href="{% url 'customer:new_request' %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-plus-circle"></i> New Request
+                            </a>
+                        {% endif %}
+                        {% if user.role == 'electrician' %}
+                            <a href="{% url 'electrician:feed' %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-rss"></i> Live Feed
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                //Footer Info
+                <div class="card-footer bg-light text-center text-muted small py-3">
+                    <i class="fas fa-info-circle"></i> 
+                    Need help? <a href="#" class="text-primary">Contact Support</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,384 @@
+{% extends 'base.html' %}
+{% block title %}My Requests{% endblock %}
+{% block content %}
+<div class="container">
+    <!-- ✅ Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-list me-2 text-primary"></i> My Service Requests</h2>
+            <p class="text-muted mb-0">Manage all your service requests in one place</p>
+        </div>
+        <a href="{% url 'customer:new_request' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-2"></i> New Request
+        </a>
+    </div>
+    
+    <!-- ✅ Filter Buttons -->
+    <div class="btn-group mb-4 flex-wrap" role="group">
+        <a href="{% url 'customer:my_requests' %}" class="btn btn-outline-primary {% if not current_filter %}active{% endif %}">
+            <i class="fas fa-list me-1"></i> All
+        </a>
+        <a href="?status=pending" class="btn btn-outline-warning {% if current_filter == 'pending' %}active{% endif %}">
+            <i class="fas fa-clock me-1"></i> Pending
+        </a>
+        <a href="?status=assigned" class="btn btn-outline-info {% if current_filter == 'assigned' %}active{% endif %}">
+            <i class="fas fa-user-check me-1"></i> Assigned
+        </a>
+        <a href="?status=enroute" class="btn btn-outline-primary {% if current_filter == 'enroute' %}active{% endif %}">
+            <i class="fas fa-truck me-1"></i> On Way
+        </a>
+        <a href="?status=working" class="btn btn-outline-secondary {% if current_filter == 'working' %}active{% endif %}">
+            <i class="fas fa-tools me-1"></i> Working
+        </a>
+        <a href="?status=completed" class="btn btn-outline-success {% if current_filter == 'completed' %}active{% endif %}">
+            <i class="fas fa-check-circle me-1"></i> Completed
+        </a>
+        <a href="?status=cancelled" class="btn btn-outline-danger {% if current_filter == 'cancelled' %}active{% endif %}">
+            <i class="fas fa-times-circle me-1"></i> Cancelled
+        </a>
+    </div>
+    
+    <!-- ✅ Requests Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fas fa-filter me-2 text-primary"></i> 
+                <strong>All Requests</strong>
+                <span class="badge bg-primary ms-2">{{ requests|length }}</span>
+            </div>
+            <div>
+                {% if current_filter %}
+                    <span class="badge bg-secondary">Filter: {{ current_filter|title }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">ID</th>
+                            <th>Problem</th>
+                            <th style="width: 120px;">Priority</th>
+                            <th style="width: 150px;">Status</th>
+                            <th style="width: 100px;">Price</th>
+                            <th style="width: 100px;">Date</th>
+                            <th style="width: 90px;">Action</th>
+                         </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in requests %}
+                        <tr class="{% if req.status == 'cancelled' %}table-light{% endif %}">
+                            <td>
+                                <strong class="text-primary">#{{ req.id }}</strong>
+                            </td>
+                            <td>
+                                <strong>{{ req.problem_type|truncatechars:25 }}</strong>
+                                {% if req.description %}
+                                    <br><small class="text-muted">{{ req.description|truncatechars:20 }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.priority == 'emergency' %}
+                                    <span class="badge-emergency">🔴 Emergency</span>
+                                {% elif req.priority == 'urgent' %}
+                                    <span class="badge-urgent">🟡 Urgent</span>
+                                {% else %}
+                                    <span class="badge-normal">🟢 Normal</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div>
+                                    {% if req.status == 'pending' %}
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    {% elif req.status == 'assigned' %}
+                                        <span class="badge bg-info">Assigned</span>
+                                    {% elif req.status == 'enroute' %}
+                                        <span class="badge bg-primary">On The Way</span>
+                                    {% elif req.status == 'working' %}
+                                        <span class="badge bg-secondary">Working</span>
+                                    {% elif req.status == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% elif req.status == 'cancelled' %}
+                                        <span class="badge bg-danger">Cancelled</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- ✅ Show rating if exists -->
+                                {% if req.has_rating %}
+                                    <div class="mt-1">
+                                        {% for i in "12345"|make_list %}
+                                            {% if forloop.counter <= req.rating_value %}
+                                                <i class="fas fa-star text-warning" style="font-size: 0.7rem;"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning" style="font-size: 0.7rem;"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                        <small class="text-muted ms-1">({{ req.rating_value }}/5)</small>
+                                    </div>
+                                {% endif %}
+                                
+                                <!-- ✅ Show cancelled reason -->
+                                {% if req.status == 'cancelled' and req.cancel_reason %}
+                                    <small class="text-muted d-block mt-1">
+                                        <i class="fas fa-info-circle"></i> {{ req.cancel_reason|truncatechars:25 }}
+                                    </small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.extra_parts_charge > 0 or req.extra_labour_charge > 0 %}
+                                    <strong class="text-primary">Rs {{ req.final_total|default:req.price|floatformat:2 }}</strong>
+                                    <br>
+                                    <small class="text-muted">(incl. extra)</small>
+                                {% else %}
+                                    <strong>Rs {{ req.price|floatformat:2 }}</strong>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ req.created_at|date:"M d, Y" }}
+                                <br><small class="text-muted">{{ req.created_at|time:"H:i" }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group-vertical btn-group-sm" style="gap: 3px;">
+                                    <a href="{% url 'customer:request_detail' req.id %}" 
+                                       class="btn btn-outline-primary" 
+                                       data-bs-toggle="tooltip" title="View Details">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                    
+                                    <!-- ✅ Cancel Button - Only for pending -->
+                                    {% if req.status == 'pending' %}
+                                        <a href="{% url 'customer:cancel_request' req.id %}" 
+                                           class="btn btn-outline-danger" 
+                                           onclick="return confirm('Are you sure you want to cancel this request?')"
+                                           data-bs-toggle="tooltip" title="Cancel Request">
+                                            <i class="fas fa-times"></i> Cancel
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <!-- ✅ Rate Button - For completed requests -->
+                                    {% if req.status == 'completed' and not req.has_rating %}
+                                        <a href="{% url 'customer:rate_request' req.id %}" 
+                                           class="btn btn-warning"
+                                           data-bs-toggle="tooltip" title="Rate Electrician">
+                                            <i class="fas fa-star"></i> Rate
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <!-- ✅ Rate Button - For cancelled requests (with electrician) -->
+                                    {% if req.status == 'cancelled' and req.electrician and not req.has_rating %}
+                                        <a href="{% url 'customer:rate_request' req.id %}" 
+                                           class="btn btn-warning"
+                                           data-bs-toggle="tooltip" title="Rate Electrician">
+                                            <i class="fas fa-star"></i> Rate
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                                <h5>No requests found</h5>
+                                <p class="text-muted">You haven't created any service requests yet.</p>
+                                <a href="{% url 'customer:new_request' %}" class="btn btn-primary mt-2">
+                                    <i class="fas fa-plus-circle me-2"></i> Create New Request
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .badge-emergency {
+        background: #dc3545;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    .badge-urgent {
+        background: #ffc107;
+        color: #212529;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    .badge-normal {
+        background: #28a745;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .btn-group-vertical {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 75px;
+    }
+    
+    .btn-group-vertical .btn {
+        width: 100%;
+        padding: 4px 8px;
+        font-size: 0.7rem;
+        border-radius: 4px !important;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-group-vertical .btn:hover {
+        transform: scale(1.02);
+    }
+    
+    .btn-group-vertical .btn-warning {
+        color: #212529;
+    }
+    
+    .btn-group-vertical .btn-warning:hover {
+        background: #e0a800;
+        border-color: #d39e00;
+    }
+    
+    .btn-outline-primary.active {
+        background-color: #0d6efd;
+        color: white;
+    }
+    
+    .btn-outline-warning.active {
+        background-color: #ffc107;
+        color: #212529;
+    }
+    
+    .btn-outline-success.active {
+        background-color: #198754;
+        color: white;
+    }
+    
+    .btn-outline-danger.active {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .btn-outline-info.active {
+        background-color: #0dcaf0;
+        color: #212529;
+    }
+    
+    .btn-outline-secondary.active {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .btn-group.flex-wrap {
+        gap: 5px;
+    }
+    
+    .btn-group.flex-wrap .btn {
+        border-radius: 20px !important;
+        padding: 6px 16px;
+        font-size: 0.85rem;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    .fa-star {
+        font-size: 0.8rem;
+    }
+    
+    .card {
+        border-radius: 12px;
+        border: none;
+    }
+    
+    .card-header {
+        border-radius: 12px 12px 0 0 !important;
+    }
+    
+    .table-light {
+        opacity: 0.8;
+    }
+    
+    /* ✅ Responsive Design */
+    @media (max-width: 768px) {
+        .btn-group.flex-wrap {
+            justify-content: center;
+        }
+        .btn-group.flex-wrap .btn {
+            font-size: 0.7rem;
+            padding: 4px 10px;
+        }
+        .table-responsive {
+            font-size: 0.8rem;
+        }
+        .btn-group-vertical {
+            min-width: 55px;
+        }
+        .btn-group-vertical .btn {
+            font-size: 0.6rem;
+            padding: 2px 5px;
+        }
+        .btn-group-vertical .btn i {
+            font-size: 0.6rem;
+        }
+        .d-flex.justify-content-between {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 10px;
+        }
+        .d-flex.justify-content-between .btn {
+            width: 100%;
+        }
+        .badge-emergency,
+        .badge-urgent,
+        .badge-normal {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .table thead th {
+            font-size: 0.65rem;
+            padding: 6px 4px;
+        }
+        .table td {
+            padding: 6px 4px;
+        }
+        .btn-group-vertical {
+            min-width: 45px;
+        }
+        .btn-group-vertical .btn {
+            font-size: 0.55rem;
+            padding: 2px 4px;
+        }
+        .btn-group-vertical .btn i {
+            font-size: 0.5rem;
+        }
+    }
+</style>
+
+<!-- ✅ Tooltip Initialization -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card fade-in">
+                <div class="card-header bg-primary text-white py-3">
+                    <h3 class="mb-0"><i class="fas fa-plus-circle me-2"></i> New Service Request</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold"><i class="fas fa-exclamation-triangle me-2"></i>Problem Type *</label>
+                            <input type="text" name="problem_type" class="form-control" placeholder="e.g., MCB Tripping, No Power, Wiring Issue" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold"><i class="fas fa-flag me-2"></i>Priority *</label>
+                            <select name="priority" id="priority" class="form-select" required>
+                                <option value="normal">🟢 Normal (3-5 days) - ₹500 + Travel</option>
+                                <option value="urgent">🟡 Urgent (24-48 hours) - ₹800 + Travel</option>
+                                <option value="emergency">🔴 Emergency (2-4 hours) - ₹1200 + Travel</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3" id="normalSlot" style="display: none;">
+                            <label class="form-label fw-bold"><i class="fas fa-calendar me-2"></i>Available Date & Time (For Normal Priority)</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="date" name="available_date" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                    <select name="available_time_slot" class="form-select">
+                                        <option value="">Select time slot</option>
+                                        <option value="9:00 AM - 12:00 PM">9:00 AM - 12:00 PM</option>
+                                        <option value="12:00 PM - 3:00 PM">12:00 PM - 3:00 PM</option>
+                                        <option value="3:00 PM - 6:00 PM">3:00 PM - 6:00 PM</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold"><i class="fas fa-map-marker-alt me-2"></i>Your Location *</label>
+                            <div id="map" style="height: 400px; border-radius: 12px;" class="border rounded"></div>
+                            <div class="mt-2 d-flex gap-2">
+                                <button type="button" id="satelliteBtn" class="btn btn-sm btn-secondary">
+                                    <i class="fas fa-satellite me-1"></i> Satellite View
+                                </button>
+                                <button type="button" id="streetViewBtn" class="btn btn-sm btn-secondary">
+                                    <i class="fas fa-road me-1"></i> Street View
+                                </button>
+                                <button type="button" id="myLocationBtn" class="btn btn-sm btn-success">
+                                    <i class="fas fa-location-dot me-1"></i> My Location
+                                </button>
+                            </div>
+                            <small class="text-muted">Click on map to set your location | Use buttons to change map view</small>
+                            <input type="hidden" name="location_lat" id="location_lat">
+                            <input type="hidden" name="location_lng" id="location_lng">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold"><i class="fas fa-location-dot me-2"></i>Address *</label>
+                            <textarea name="address" rows="2" class="form-control" placeholder="Your complete address" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold"><i class="fas fa-file-alt me-2"></i>Description</label>
+                            <textarea name="description" rows="3" class="form-control" placeholder="Describe your electrical problem in detail..."></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold"><i class="fas fa-camera me-2"></i>Photo (optional)</label>
+                            <input type="file" name="photo" class="form-control" accept="image/*">
+                        </div>
+                        
+                        <div class="alert alert-primary" id="pricePreview">
+                            <i class="fas fa-rupee-sign me-2"></i>
+                            <strong>Estimated Price:</strong> ₹500 + Travel (based on distance)
+                        </div>
+                        
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary flex-grow-1">
+                                <i class="fas fa-paper-plane me-2"></i> Submit Request
+                            </button>
+                            <a href="{% url 'customer:dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // Initialize Map
+    var map = L.map('map').setView([27.7172, 85.3240], 15);
+    
+    // Default Street View Tile Layer
+    var streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Satellite View Tile Layer (using ESRI World Imagery)
+    var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '© ESRI, DigitalGlobe, GeoEye, i-cubed, USDA, USGS, AEX, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community'
+    });
+    
+    // Dark Mode Tile Layer (Optional)
+    var darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© CartoDB'
+    });
+    
+    var currentLayer = streetLayer;
+    var marker;
+    
+    // Map click handler
+    map.on('click', function(e) {
+        if (marker) map.removeLayer(marker);
+        marker = L.marker(e.latlng).addTo(map);
+        document.getElementById('location_lat').value = e.latlng.lat;
+        document.getElementById('location_lng').value = e.latlng.lng;
+        
+        // Add popup with coordinates
+        marker.bindPopup(`📍 Location Set<br>Lat: ${e.latlng.lat.toFixed(6)}<br>Lng: ${e.latlng.lng.toFixed(6)}`).openPopup();
+    });
+    
+    // Satellite View Button
+    document.getElementById('satelliteBtn').addEventListener('click', function() {
+        map.removeLayer(currentLayer);
+        satelliteLayer.addTo(map);
+        currentLayer = satelliteLayer;
+        this.classList.add('btn-primary');
+        this.classList.remove('btn-secondary');
+        document.getElementById('streetViewBtn').classList.add('btn-secondary');
+        document.getElementById('streetViewBtn').classList.remove('btn-primary');
+    });
+    
+    // Street View Button
+    document.getElementById('streetViewBtn').addEventListener('click', function() {
+        map.removeLayer(currentLayer);
+        streetLayer.addTo(map);
+        currentLayer = streetLayer;
+        this.classList.add('btn-primary');
+        this.classList.remove('btn-secondary');
+        document.getElementById('satelliteBtn').classList.add('btn-secondary');
+        document.getElementById('satelliteBtn').classList.remove('btn-primary');
+    });
+    
+    // My Location Button
+    document.getElementById('myLocationBtn').addEventListener('click', function() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                var lat = position.coords.latitude;
+                var lng = position.coords.longitude;
+                map.setView([lat, lng], 16);
+                if (marker) map.removeLayer(marker);
+                marker = L.marker([lat, lng]).addTo(map);
+                document.getElementById('location_lat').value = lat;
+                document.getElementById('location_lng').value = lng;
+                marker.bindPopup(`📍 Your Current Location<br>Lat: ${lat.toFixed(6)}<br>Lng: ${lng.toFixed(6)}`).openPopup();
+            }, function(error) {
+                alert('Unable to get your location. Please check GPS settings.');
+            });
+        } else {
+            alert('Geolocation is not supported by your browser.');
+        }
+    });
+    
+    // Priority selector
+    document.getElementById('priority').addEventListener('change', function() {
+        var priority = this.value;
+        var price = priority === 'normal' ? 500 : (priority === 'urgent' ? 800 : 1200);
+        document.getElementById('pricePreview').innerHTML = '<i class="fas fa-rupee-sign me-2"></i><strong>Estimated Price:</strong> ₹' + price + ' + Travel (based on distance)';
+        document.getElementById('normalSlot').style.display = priority === 'normal' ? 'block' : 'none';
+    });
+</script>
+{% endblock %}

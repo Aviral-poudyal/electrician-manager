@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Login - Electrician Manager{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <i class="fas fa-bolt fa-2x"></i>
+                <h3 class="mt-2">Welcome Back!</h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-user"></i> Username
+                        </label>
+                        <input type="text" name="username" class="form-control form-control-lg" 
+                               placeholder="Enter your username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-lock"></i> Password
+                        </label>
+                        <input type="password" name="password" class="form-control form-control-lg" 
+                               placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <p class="mb-2">New to Electrician Manager?</p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <a href="{% url 'register' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-user-plus"></i> Customer
+                        </a>
+                        <a href="{% url 'register_electrician' %}" class="btn btn-outline-success">
+                            <i class="fas fa-tools"></i> Electrician
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

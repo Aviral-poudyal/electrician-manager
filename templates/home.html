@@ -1,0 +1,427 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home - Electrician Manager{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 80px 0;
+        border-radius: 0 0 50px 50px;
+        margin-bottom: 50px;
+        color: white;
+    }
+    
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        margin-bottom: 20px;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        margin-bottom: 30px;
+    }
+    
+    .hero-buttons .btn {
+        margin: 10px;
+        padding: 12px 30px;
+        font-weight: 600;
+        border-radius: 50px;
+    }
+    
+    .hero-buttons .btn-primary {
+        background: white;
+        color: #667eea;
+        border: none;
+    }
+    
+    .hero-buttons .btn-primary:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+    
+    .hero-buttons .btn-outline-light:hover {
+        background: white;
+        color: #667eea;
+        transform: scale(1.05);
+    }
+    
+    .feature-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        text-align: center;
+        transition: all 0.3s ease;
+        height: 100%;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    
+    .feature-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+    }
+    
+    .feature-icon i {
+        font-size: 2.5rem;
+        color: white;
+    }
+    
+    .feature-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 15px;
+    }
+    
+    .feature-desc {
+        color: #6c757d;
+        line-height: 1.6;
+    }
+    
+    .stats-section {
+        background: #f8f9fa;
+        padding: 60px 0;
+        margin: 50px 0;
+        border-radius: 50px;
+    }
+    
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #667eea;
+    }
+    
+    /* How It Works */
+    .step-card {
+        text-align: center;
+        padding: 20px;
+    }
+    
+    .step-number {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin: 0 auto 20px;
+    }
+    
+    .pricing-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        text-align: center;
+        transition: all 0.3s ease;
+        height: 100%;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+    
+    .pricing-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    
+    .pricing-card.premium {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .pricing-card.premium .btn {
+        background: white;
+        color: #667eea;
+    }
+    
+    .pricing-price {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin: 20px 0;
+    }
+    
+    .testimonial-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        margin: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+    
+    .cta-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 60px 0;
+        border-radius: 50px;
+        color: white;
+        text-align: center;
+        margin-top: 50px;
+    }
+    
+    .cta-section h2 {
+        font-size: 2rem;
+        margin-bottom: 20px;
+    }
+    
+    .cta-section .btn {
+        background: white;
+        color: #667eea;
+        padding: 12px 40px;
+        font-weight: 600;
+        border-radius: 50px;
+        margin-top: 20px;
+    }
+    
+    .cta-section .btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+    
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 2rem;
+        }
+        .hero-section {
+            padding: 40px 0;
+        }
+        .stats-section .row {
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="hero-title">
+            <i class="fas fa-bolt"></i> Electrician Manager
+        </h1>
+        <p class="hero-subtitle">
+            Professional Electrician Services at Your Doorstep<br>
+            24/7 Emergency Support | Transparent Pricing | Fast Response
+        </p>
+        <div class="hero-buttons">
+            {% if not user.is_authenticated %}
+                <a href="{% url 'register' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-user-plus"></i> Get Started
+                </a>
+                <a href="{% url 'register_electrician' %}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-tools"></i> Join as Electrician
+                </a>
+            {% else %}
+                <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">Why Choose Us?</h2>
+        <p class="text-muted">We provide the best electrical services with modern technology</p>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-md-4 mb-4">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <h3 class="feature-title">24/7 Emergency Service</h3>
+                <p class="feature-desc">Get emergency electrician within 2-4 hours. We're always here for you.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <h3 class="feature-title">Location Based</h3>
+                <p class="feature-desc">Share your location and get the nearest available electrician.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+                <h3 class="feature-title">Transparent Pricing</h3>
+                <p class="feature-desc">Clear pricing based on priority. No hidden charges.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- How It Works -->
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">How It Works?</h2>
+        <p class="text-muted">Simple 3-step process to get your electrical issues fixed</p>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-md-4 mb-4">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <h4>Request Service</h4>
+                <p class="text-muted">Share your location, describe the problem, and choose priority level.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h4>Get Matched</h4>
+                <p class="text-muted">We find the nearest available electrician for your job.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h4>Service Completed</h4>
+                <p class="text-muted">Electrician fixes the issue. Pay after work completion.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">Simple Pricing</h2>
+        <p class="text-muted">Choose the priority that fits your needs</p>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-md-4 mb-4">
+            <div class="pricing-card">
+                <i class="fas fa-circle fa-3x text-success"></i>
+                <h3 class="mt-3">Normal</h3>
+                <p class="text-muted">Standard service</p>
+                <div class="pricing-price">Rs 300</div>
+                <ul class="list-unstyled">
+                    <li>✓ 3-5 days completion</li>
+                    <li>✓ Standard priority</li>
+                    <li>✓ Professional service</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="pricing-card premium">
+                <i class="fas fa-bolt fa-3x"></i>
+                <h3 class="mt-3">Urgent</h3>
+                <p class="opacity-75">Priority service</p>
+                <div class="pricing-price">Rs 600</div>
+                <ul class="list-unstyled">
+                    <li>✓ 24-48 hours completion</li>
+                    <li>✓ Priority dispatch</li>
+                    <li>✓ Fast response</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="pricing-card">
+                <i class="fas fa-clock fa-3x text-danger"></i>
+                <h3 class="mt-3">Emergency</h3>
+                <p class="text-muted">Immediate service</p>
+                <div class="pricing-price">Rs 1000</div>
+                <ul class="list-unstyled">
+                    <li>✓ 2-4 hours completion</li>
+                    <li>✓ 24/7 availability</li>
+                    <li>✓ Immediate response</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stats-section">
+        <div class="container">
+            <div class="row text-center">
+                <div class="col-md-4">
+                    <div class="stat-number">500+</div>
+                    <p class="text-muted">Happy Customers</p>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-number">100+</div>
+                    <p class="text-muted">Professional Electricians</p>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-number">98%</div>
+                    <p class="text-muted">Customer Satisfaction</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">What Our Customers Say</h2>
+        <p class="text-muted">Trusted by hundreds of customers</p>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-md-4">
+            <div class="testimonial-card">
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <p class="mt-3">"Very fast service! The electrician arrived within 2 hours and fixed the issue perfectly."</p>
+                <h6 class="mb-0">- Ram Shrestha</h6>
+                <small class="text-muted">Kathmandu</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="testimonial-card">
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <p class="mt-3">"Professional electrician. Reasonable price. Highly recommended!"</p>
+                <h6 class="mb-0">- Sita Gurung</h6>
+                <small class="text-muted">Lalitpur</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="testimonial-card">
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <p class="mt-3">"Emergency service is amazing! They came quickly and solved our power outage problem."</p>
+                <h6 class="mb-0">- Hari Bahadur</h6>
+                <small class="text-muted">Bhaktapur</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="cta-section">
+        <div class="container">
+            <h2>Ready to Fix Your Electrical Issues?</h2>
+            <p>Get professional electrician service today!</p>
+            {% if not user.is_authenticated %}
+                <a href="{% url 'register' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-user-plus"></i> Register Now
+                </a>
+            {% else %}
+                <a href="{% url 'customer:new_request' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-plus-circle"></i> Create New Request
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

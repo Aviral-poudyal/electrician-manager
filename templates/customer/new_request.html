@@ -1,0 +1,614 @@
+{% extends 'base.html' %}
+{% block title %}New Service Request{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .map-container { 
+        height: 400px; 
+        border-radius: 15px; 
+        overflow: hidden; 
+        margin-bottom: 15px; 
+        border: 2px solid #e2e8f0; 
+        position: relative; 
+    }
+    
+    .map-controls { 
+        position: absolute; 
+        top: 10px; 
+        right: 10px; 
+        z-index: 1000; 
+        background: white; 
+        border-radius: 25px; 
+        padding: 5px; 
+        display: flex; 
+        gap: 5px; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+    }
+    
+    .map-btn { 
+        padding: 6px 14px; 
+        border: none; 
+        border-radius: 20px; 
+        cursor: pointer; 
+        background: #f0f0f0; 
+        transition: 0.3s; 
+        font-size: 12px; 
+        font-weight: 500;
+    }
+    
+    .map-btn.active { 
+        background: #1a73e8; 
+        color: white; 
+    }
+    
+    .map-btn:hover { 
+        background: #1a73e8; 
+        color: white; 
+    }
+    
+    .location-btn { 
+        position: absolute; 
+        bottom: 20px; 
+        right: 20px; 
+        z-index: 1000; 
+        background: white; 
+        border: none; 
+        border-radius: 50%; 
+        width: 50px; 
+        height: 50px; 
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2); 
+        cursor: pointer; 
+        transition: 0.3s; 
+        font-size: 18px; 
+        color: #1a73e8;
+    }
+    
+    .location-btn:hover { 
+        background: #1a73e8; 
+        color: white; 
+        transform: scale(1.05); 
+        box-shadow: 0 4px 15px rgba(26,115,232,0.3);
+    }
+    
+    .price-card { 
+        background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%); 
+        color: white; 
+        border-radius: 16px; 
+        padding: 25px; 
+        margin-top: 20px; 
+        text-align: center; 
+    }
+    
+    .price-card .fs-2 {
+        font-size: 2.5rem !important;
+        font-weight: 700 !important;
+    }
+    
+    .form-control:focus, 
+    .form-select:focus {
+        border-color: #1a73e8;
+        box-shadow: 0 0 0 0.2rem rgba(26, 115, 232, 0.25);
+    }
+    
+    .step-badge {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        background: #1a73e8;
+        color: white;
+        border-radius: 50%;
+        text-align: center;
+        line-height: 24px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-right: 8px;
+    }
+    
+    .form-label {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .card {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        border-radius: 15px 15px 0 0 !important;
+        background: linear-gradient(135deg, #1a73e8, #0d47a1) !important;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #1a73e8, #0d47a1);
+        border: none;
+        padding: 12px;
+        font-weight: 600;
+        border-radius: 10px;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(26, 115, 232, 0.4);
+    }
+    
+    #locStatus {
+        min-height: 24px;
+        font-size: 13px;
+    }
+    
+    @media (max-width: 768px) {
+        .map-container {
+            height: 300px;
+        }
+        .price-card .fs-2 {
+            font-size: 2rem !important;
+        }
+        .map-controls {
+            top: 5px;
+            right: 5px;
+        }
+        .map-btn {
+            padding: 4px 10px;
+            font-size: 10px;
+        }
+        .location-btn {
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+            bottom: 15px;
+            right: 15px;
+        }
+        .step-badge {
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            font-size: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map, marker, streetLayer, satelliteLayer, currentView = 'street';
+
+function updatePrice() {
+    let priority = document.getElementById('prioritySelect').value;
+    let price = priority === 'normal' ? 300 : (priority === 'urgent' ? 600 : 1000);
+    document.getElementById('displayTotal').innerHTML = `<strong class="fs-2">Rs ${price}</strong>`;
+    let eta = priority === 'emergency' ? '2-4 hours' : (priority === 'urgent' ? '24-48 hours' : '3-5 days');
+    let icon = priority === 'emergency' ? '🔴' : (priority === 'urgent' ? '🟡' : '🟢');
+    let label = priority === 'emergency' ? 'Emergency' : (priority === 'urgent' ? 'Urgent' : 'Normal');
+    document.getElementById('etaMessage').innerHTML = `${icon} ${label} service: <strong>${eta}</strong>`;
+}
+
+function setLocationOnMap(lat, lng) {
+    if (marker) {
+        marker.setLatLng([lat, lng]);
+    } else {
+        marker = L.marker([lat, lng], { draggable: false }).addTo(map);
+    }
+    document.getElementById('lat').value = lat.toFixed(6);
+    document.getElementById('lng').value = lng.toFixed(6);
+    
+    // Reverse geocoding to get address
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.display_name) {
+                document.getElementById('address').value = data.display_name;
+            } else {
+                document.getElementById('address').value = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+            }
+        })
+        .catch(() => {
+            document.getElementById('address').value = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+        });
+    
+    updatePrice();
+}
+
+function initMap() {
+    map = L.map('map').setView([27.7172, 85.3240], 14);
+    streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { 
+        attribution: '© OpenStreetMap' 
+    });
+    satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { 
+        attribution: '© Esri' 
+    });
+    streetLayer.addTo(map);
+    map.on('click', e => setLocationOnMap(e.latlng.lat, e.latlng.lng));
+    marker = L.marker([27.7172, 85.3240], { draggable: false }).addTo(map);
+    // Set initial address
+    setLocationOnMap(27.7172, 85.3240);
+}
+
+function switchView(view) {
+    if (currentView === view) return;
+    map.removeLayer(currentView === 'street' ? streetLayer : satelliteLayer);
+    if (view === 'street') { 
+        streetLayer.addTo(map); 
+        currentView = 'street'; 
+    } else { 
+        satelliteLayer.addTo(map); 
+        currentView = 'satellite'; 
+    }
+    document.getElementById('streetBtn').classList.toggle('active', view === 'street');
+    document.getElementById('satelliteBtn').classList.toggle('active', view === 'satellite');
+}
+
+function getMyLocation() {
+    if (navigator.geolocation) {
+        document.getElementById('locStatus').innerHTML = '<span class="text-info"><i class="fas fa-spinner fa-spin"></i> Getting location...</span>';
+        
+        const options = {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        };
+        
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                let lat = position.coords.latitude;
+                let lng = position.coords.longitude;
+                setLocationOnMap(lat, lng);
+                map.setView([lat, lng], 16);
+                document.getElementById('locStatus').innerHTML = '<span class="text-success"><i class="fas fa-check-circle"></i> Location captured successfully!</span>';
+                setTimeout(() => document.getElementById('locStatus').innerHTML = '', 4000);
+            },
+            function(error) {
+                let errorMsg = 'Failed to get location. ';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMsg = '📍 Location permission denied. Please allow location access in your browser settings.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMsg = '📍 Location information unavailable. Please type address manually.';
+                        break;
+                    case error.TIMEOUT:
+                        errorMsg = '📍 Location request timed out. Please try again.';
+                        break;
+                    default:
+                        errorMsg = '📍 Could not get location. Please type address manually.';
+                }
+                document.getElementById('locStatus').innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-circle"></i> ${errorMsg}</span>`;
+            },
+            options
+        );
+    } else {
+        document.getElementById('locStatus').innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-triangle"></i> Geolocation not supported by your browser. Please type address manually.</span>';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    
+    document.getElementById('streetBtn').onclick = () => switchView('street');
+    document.getElementById('satelliteBtn').onclick = () => switchView('satellite');
+    document.getElementById('myLocationBtn').onclick = getMyLocation;
+    
+    document.getElementById('prioritySelect').addEventListener('change', function() {
+        let availabilitySection = document.getElementById('availabilitySection');
+        if (this.value === 'normal') {
+            availabilitySection.style.display = 'block';
+        } else {
+            availabilitySection.style.display = 'none';
+        }
+        updatePrice();
+    });
+    
+    updatePrice();
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white text-center py-3">
+                    <i class="fas fa-bolt fa-2x mb-2 d-block"></i>
+                    <h3 class="mb-0">New Service Request</h3>
+                    <p class="mb-0 small opacity-75">Book a verified electrician in minutes</p>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" id="requestForm">
+                        {% csrf_token %}
+                        
+                        <!-- ✅ Step 1: Location -->
+                        <div class="mb-4">
+                            <label class="form-label">
+                                <span class="step-badge">1</span> Click on Map to Mark Your Location
+                            </label>
+                            <div style="position: relative;">
+                                <div id="map" class="map-container"></div>
+                                <div class="map-controls">
+                                    <button type="button" class="map-btn active" id="streetBtn">
+                                        <i class="fas fa-map"></i> Street
+                                    </button>
+                                    <button type="button" class="map-btn" id="satelliteBtn">
+                                        <i class="fas fa-satellite"></i> Satellite
+                                    </button>
+                                </div>
+                                <button type="button" class="location-btn" id="myLocationBtn" title="Use my current location">
+                                    <i class="fas fa-location-dot"></i>
+                                </button>
+                            </div>
+                            <div id="locStatus" class="small mt-2"></div>
+                            <input type="hidden" name="location_lat" id="lat" required>
+                            <input type="hidden" name="location_lng" id="lng" required>
+                            <input type="text" name="address" id="address" class="form-control mt-2" placeholder="Or type your full address..." required>
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i> Click anywhere on the map or use <strong>"My Location"</strong> button
+                            </small>
+                        </div>
+                        
+                        <div class="row">
+                            <!-- ✅ Step 2: Problem Type -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <span class="step-badge">2</span> Problem Type
+                                </label>
+                                <select name="problem_type" class="form-select" required>
+                                    <option value="">Select problem...</option>
+                                    <option value="No Power">⚡ No Power / Blackout</option>
+                                    <option value="MCB Tripping">🔌 MCB / Fuse Tripping</option>
+                                    <option value="Wiring Issue">🔧 Wiring Issue</option>
+                                    <option value="Switch Not Working">💡 Switch Not Working</option>
+                                    <option value="Socket Not Working">🔌 Socket Not Working</option>
+                                    <option value="Light Not Working">💡 Light / Fan Not Working</option>
+                                    <option value="AC Not Working">❄️ AC Not Working</option>
+                                    <option value="Inverter Issue">🔋 Inverter Issue</option>
+                                    <option value="Other">🛠️ Other</option>
+                                </select>
+                            </div>
+                            
+                            <!-- ✅ Step 3: Priority Level -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <span class="step-badge">3</span> Priority Level
+                                </label>
+                                <select name="priority" id="prioritySelect" class="form-select" required>
+                                    <option value="normal">🟢 Normal (3-5 days) - Rs 300</option>
+                                    <option value="urgent">🟡 Urgent (24-48 hours) - Rs 600</option>
+                                    <option value="emergency">🔴 Emergency (2-4 hours) - Rs 1000</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- ✅ Step 4: Description -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <span class="step-badge">4</span> Problem Description
+                            </label>
+                            <textarea name="description" class="form-control" rows="3" 
+                                      placeholder="Describe your problem in detail... (e.g., which room, how long has it been happening, etc.)" 
+                                      required></textarea>
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i> More details help us serve you better
+                            </small>
+                        </div>
+                        
+                        <!-- ✅ Step 5: Availability (Normal Priority Only) -->
+                        <div class="mb-3" id="availabilitySection" style="display: none;">
+                            <label class="form-label">
+                                <span class="step-badge">5</span> Your Availability
+                                <small class="text-muted">(For Normal Priority)</small>
+                            </label>
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <input type="date" name="available_date" class="form-control" 
+                                           min="{% now 'Y-m-d' %}">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <select name="available_time_slot" class="form-select">
+                                        <option value="">Select time slot...</option>
+                                        <option value="9AM-12PM">🕘 9:00 AM - 12:00 PM</option>
+                                        <option value="12PM-3PM">🕛 12:00 PM - 3:00 PM</option>
+                                        <option value="3PM-6PM">🕒 3:00 PM - 6:00 PM</option>
+                                        <option value="6PM-9PM">🕕 6:00 PM - 9:00 PM</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i> We'll schedule the electrician as per your availability
+                            </small>
+                        </div>
+                        
+                        <!-- ✅ Price Card -->
+                        <div class="price-card">
+                            <h5 class="mb-2">
+                                <i class="fas fa-tag me-2"></i> Total Price
+                            </h5>
+                            <div id="displayTotal"><strong class="fs-2">Rs 300</strong></div>
+                            <div class="mt-2 small opacity-75" id="etaMessage">🟢 Normal service: <strong>3-5 days</strong></div>
+                            <div class="mt-2 small opacity-75">
+                                <i class="fas fa-info-circle"></i> No hidden charges • Extra parts/labour may apply
+                            </div>
+                        </div>
+                        
+                        <!-- ✅ Submit Button -->
+                        <button type="submit" class="btn btn-primary w-100 mt-4">
+                            <i class="fas fa-paper-plane me-2"></i> Submit Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Additional styles for better appearance */
+    .step-badge {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        background: #1a73e8;
+        color: white;
+        border-radius: 50%;
+        text-align: center;
+        line-height: 24px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-right: 8px;
+    }
+    
+    .form-label {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    select.form-select option {
+        padding: 8px;
+    }
+    
+    .card {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        border-radius: 15px 15px 0 0 !important;
+        background: linear-gradient(135deg, #1a73e8, #0d47a1) !important;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #1a73e8, #0d47a1);
+        border: none;
+        padding: 12px;
+        font-weight: 600;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(26, 115, 232, 0.4);
+    }
+    
+    #locStatus {
+        min-height: 24px;
+        font-size: 13px;
+    }
+    
+    @media (max-width: 768px) {
+        .map-container {
+            height: 280px;
+        }
+        .price-card .fs-2 {
+            font-size: 2rem !important;
+        }
+        .map-controls {
+            top: 5px;
+            right: 5px;
+        }
+        .map-btn {
+            padding: 4px 10px;
+            font-size: 10px;
+        }
+        .location-btn {
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+            bottom: 15px;
+            right: 15px;
+        }
+        .step-badge {
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            font-size: 10px;
+        }
+        .card-body {
+            padding: 20px !important;
+        }
+        .col-md-6.mb-3 {
+            margin-bottom: 15px !important;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .map-container {
+            height: 220px;
+        }
+        .price-card {
+            padding: 15px;
+        }
+        .price-card .fs-2 {
+            font-size: 1.5rem !important;
+        }
+        .btn-primary {
+            padding: 10px;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+<!-- ✅ Form Validation Script -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('requestForm');
+    
+    form.addEventListener('submit', function(e) {
+        const lat = document.getElementById('lat').value;
+        const lng = document.getElementById('lng').value;
+        const address = document.getElementById('address').value.trim();
+        const problem = document.querySelector('select[name="problem_type"]').value;
+        const description = document.querySelector('textarea[name="description"]').value.trim();
+        const priority = document.getElementById('prioritySelect').value;
+        
+        if (!lat || !lng) {
+            e.preventDefault();
+            alert('Please select your location on the map!');
+            return false;
+        }
+        
+        if (!address) {
+            e.preventDefault();
+            alert('Please enter your address!');
+            document.getElementById('address').focus();
+            return false;
+        }
+        
+        if (!problem) {
+            e.preventDefault();
+            alert('Please select a problem type!');
+            return false;
+        }
+        
+        if (!description) {
+            e.preventDefault();
+            alert('Please describe your problem!');
+            document.querySelector('textarea[name="description"]').focus();
+            return false;
+        }
+        
+        if (priority === 'normal') {
+            const date = document.querySelector('input[name="available_date"]').value;
+            const time = document.querySelector('select[name="available_time_slot"]').value;
+            
+            if (!date) {
+                e.preventDefault();
+                alert('Please select your available date!');
+                document.querySelector('input[name="available_date"]').focus();
+                return false;
+            }
+            
+            if (!time) {
+                e.preventDefault();
+                alert('Please select your available time slot!');
+                document.querySelector('select[name="available_time_slot"]').focus();
+                return false;
+            }
+        }
+        
+        return true;
+    });
+});
+</script>
+{% endblock %}

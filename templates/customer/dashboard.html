@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% block title %}Customer Dashboard{% endblock %}
+{% block content %}
+<div class="container">
+    <!-- ✅ Welcome Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+        <div>
+            <h2 class="mb-1">
+                <i class="fas fa-tachometer-alt me-2 text-primary"></i> 
+                Welcome back, <span class="text-primary">{{ user.first_name|default:user.username }}</span>! 👋
+            </h2>
+            <p class="text-muted mb-0">
+                <i class="fas fa-calendar-alt me-1"></i> 
+                {% now "l, F j, Y" %}
+            </p>
+        </div>
+        <a href="{% url 'customer:new_request' %}" class="btn btn-primary btn-lg shadow-sm">
+            <i class="fas fa-plus-circle me-2"></i> New Request
+        </a>
+    </div>
+    
+    <!-- ✅ Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'customer:my_requests' %}?status=pending" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white hover-shadow transition">
+                    <div class="stat-icon bg-warning bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-clock fa-2x text-warning"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ pending_count }}</h3>
+                    <p class="text-muted mb-0">Pending Requests</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'customer:my_requests' %}?status=assigned" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white hover-shadow transition">
+                    <div class="stat-icon bg-info bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-tasks fa-2x text-info"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ active_count|default:0 }}</h3>
+                    <p class="text-muted mb-0">Active Jobs</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'customer:my_requests' %}?status=completed" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white hover-shadow transition">
+                    <div class="stat-icon bg-success bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-check-circle fa-2x text-success"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ completed_count }}</h3>
+                    <p class="text-muted mb-0">Completed Jobs</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{% url 'customer:my_requests' %}" class="text-decoration-none">
+                <div class="stat-card text-center p-3 rounded shadow-sm bg-white hover-shadow transition">
+                    <div class="stat-icon bg-primary bg-opacity-10 rounded-circle mx-auto mb-2">
+                        <i class="fas fa-list fa-2x text-primary"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">{{ total_requests }}</h3>
+                    <p class="text-muted mb-0">Total Requests</p>
+                    <small class="text-primary">Click to view →</small>
+                </div>
+            </a>
+        </div>
+    </div>
+    
+    <!-- ✅ Recent Requests -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fas fa-history me-2 text-primary"></i> 
+                <strong>Recent Requests</strong>
+                <span class="badge bg-primary ms-2">{{ requests|length }}</span>
+            </div>
+            <a href="{% url 'customer:my_requests' %}" class="text-primary small fw-bold">
+                View All <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Problem</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Price</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                         </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in requests %}
+                        <tr>
+                            <td>
+                                <strong class="text-primary">#{{ req.id }}</strong>
+                            </td>
+                            <td>
+                                <strong>{{ req.problem_type|truncatechars:25 }}</strong>
+                                {% if req.description %}
+                                    <br><small class="text-muted">{{ req.description|truncatechars:20 }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.priority == 'emergency' %}
+                                    <span class="badge-emergency">🔴 Emergency</span>
+                                {% elif req.priority == 'urgent' %}
+                                    <span class="badge-urgent">🟡 Urgent</span>
+                                {% else %}
+                                    <span class="badge-normal">🟢 Normal</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                {% elif req.status == 'assigned' %}
+                                    <span class="badge bg-info">Assigned</span>
+                                {% elif req.status == 'enroute' %}
+                                    <span class="badge bg-primary">On The Way</span>
+                                {% elif req.status == 'working' %}
+                                    <span class="badge bg-secondary">Working</span>
+                                {% elif req.status == 'completed' %}
+                                    <span class="badge bg-success">Completed</span>
+                                {% elif req.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Cancelled</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>Rs {{ req.price|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                {{ req.created_at|date:"M d, Y" }}
+                                <br><small class="text-muted">{{ req.created_at|time:"H:i" }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'customer:request_detail' req.id %}" class="btn btn-outline-primary" 
+                                       data-bs-toggle="tooltip" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if req.status == 'pending' %}
+                                        <a href="{% url 'customer:cancel_request' req.id %}" 
+                                           class="btn btn-outline-danger" 
+                                           onclick="return confirm('Are you sure you want to cancel this request?')"
+                                           data-bs-toggle="tooltip" title="Cancel Request">
+                                            <i class="fas fa-times"></i>
+                                        </a>
+                                    {% endif %}
+                                    {% if req.status == 'completed' and not req.has_rating %}
+                                        <a href="{% url 'customer:rate_request' req.id %}" 
+                                           class="btn btn-outline-warning"
+                                           data-bs-toggle="tooltip" title="Rate Electrician">
+                                            <i class="fas fa-star"></i>
+                                        </a>
+                                    {% endif %}
+                                    {% if req.status == 'cancelled' and req.electrician and not req.has_rating %}
+                                        <a href="{% url 'customer:rate_request' req.id %}" 
+                                           class="btn btn-outline-warning"
+                                           data-bs-toggle="tooltip" title="Rate Electrician">
+                                            <i class="fas fa-star"></i>
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                                <h5>No requests yet</h5>
+                                <p class="text-muted">Create your first service request now!</p>
+                                <a href="{% url 'customer:new_request' %}" class="btn btn-primary">
+                                    <i class="fas fa-plus-circle me-2"></i> Create New Request
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ✅ Quick Tips -->
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fa-2x text-primary mb-2"></i>
+                    <h6>24/7 Emergency Service</h6>
+                    <p class="text-muted small">Get electrician within 2-4 hours</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-shield-alt fa-2x text-success mb-2"></i>
+                    <h6>Verified Electricians</h6>
+                    <p class="text-muted small">Licensed & trusted professionals</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                    <h6>Rate & Review</h6>
+                    <p class="text-muted small">Share your experience</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 1px solid rgba(0,0,0,0.05);
+        border-radius: 12px;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+        border-color: #1a73e8;
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .hover-shadow {
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    .transition {
+        transition: all 0.3s ease;
+    }
+    
+    a.text-decoration-none {
+        color: inherit;
+    }
+    
+    .badge-emergency {
+        background: #dc3545;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .badge-urgent {
+        background: #ffc107;
+        color: #212529;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .badge-normal {
+        background: #28a745;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .btn-group .btn {
+        padding: 4px 8px;
+        font-size: 12px;
+    }
+    
+    .card {
+        border-radius: 12px;
+    }
+    
+    .card-header {
+        border-radius: 12px 12px 0 0 !important;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    @media (max-width: 768px) {
+        .d-flex.justify-content-between {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 10px;
+        }
+        .d-flex.justify-content-between .btn {
+            width: 100%;
+        }
+        .stat-card {
+            min-height: 120px;
+            padding: 15px !important;
+        }
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+        }
+        .stat-icon i {
+            font-size: 1.5rem !important;
+        }
+        .btn-group {
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .btn-group .btn {
+            padding: 3px 6px;
+            font-size: 11px;
+        }
+    }
+</style>
+
+<!-- ✅ Tooltip Initialization -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

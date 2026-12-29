@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Add Extra Charges{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h3 class="mb-0"><i class="fas fa-plus-circle me-2"></i> Add Extra Charges</h3>
+                <p class="mb-0 small">Job #{{ job.id }} - {{ job.customer.username }}</p>
+            </div>
+            <div class="card-body p-4">
+                <div class="bg-light p-3 rounded mb-4">
+                    <h6 class="fw-bold"><i class="fas fa-info-circle"></i> Initial Price</h6>
+                    <div class="row">
+                        <div class="col-6">Base Price:</div>
+                        <div class="col-6 text-end"><strong>Rs {{ job.price|floatformat:2 }}</strong></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">Initial Total:</div>
+                        <div class="col-6 text-end"><strong>Rs {{ job.initial_total|default:job.price|floatformat:2 }}</strong></div>
+                    </div>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><i class="fas fa-microchip me-1"></i> Parts/Materials Charge</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rs</span>
+                            <input type="number" name="parts_charge" id="partsCharge" class="form-control" step="0.01" value="0" placeholder="0.00">
+                        </div>
+                        <small class="text-muted">Example: Switch, Wire, MCB, Socket, etc.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><i class="fas fa-clock me-1"></i> Extra Labour Charge</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rs</span>
+                            <input type="number" name="labour_charge" id="labourCharge" class="form-control" step="0.01" value="0" placeholder="0.00">
+                        </div>
+                        <small class="text-muted">Example: Extra time, helper charges, etc.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><i class="fas fa-file-alt me-1"></i> Description</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Describe what these charges are for..."></textarea>
+                    </div>
+                    
+                    <div class="alert alert-info text-center" id="finalPreview">
+                        <strong>💰 Final Total: Rs {{ job.price|floatformat:2 }}</strong>
+                    </div>
+                    
+                    <div class="d-flex gap-3 mt-3">
+                        <button type="submit" class="btn btn-primary flex-grow-1"><i class="fas fa-save me-2"></i> Save Charges</button>
+                        <a href="{% url 'electrician:todo' %}" class="btn btn-outline-secondary"><i class="fas fa-times me-2"></i> Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Get base price from Django template as string and convert to float
+    const basePriceValue = "{{ job.price|default:'0' }}";
+    let basePrice = parseFloat(basePriceValue) || 0;
+    
+    function updateFinalTotal() {
+        let parts = parseFloat(document.getElementById('partsCharge').value) || 0;
+        let labour = parseFloat(document.getElementById('labourCharge').value) || 0;
+        let final = basePrice + parts + labour;
+        document.getElementById('finalPreview').innerHTML = '<strong>💰 Final Total: Rs ' + final.toFixed(2) + '</strong>';
+    }
+    
+    // Add event listeners after DOM is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        const partsInput = document.getElementById('partsCharge');
+        const labourInput = document.getElementById('labourCharge');
+        
+        if (partsInput) {
+            partsInput.addEventListener('input', updateFinalTotal);
+        }
+        if (labourInput) {
+            labourInput.addEventListener('input', updateFinalTotal);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Track Request</title>
+    <style>
+        body { font-family: Arial; background: #f0f2f5; padding: 20px; }
+        .card { background: white; padding: 25px; border-radius: 10px; max-width: 500px; margin: auto; }
+        .status-step { padding: 10px; margin: 10px 0; border-left: 3px solid #ddd; }
+        .active { border-left-color: #3B82F6; background: #EFF6FF; }
+        .completed { border-left-color: #10B981; background: #ECFDF5; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔍 Track Request #{{ request.id }}</h1>
+        <p><strong>Priority:</strong> {{ request.get_priority_display }}</p>
+        <p><strong>Problem:</strong> {{ request.problem_type }}</p>
+        <p><strong>Location:</strong> {{ request.address }}</p>
+        <p><strong>Price:</strong> ₹{{ request.total_price }}</p>
+        
+        <h3>Status Timeline:</h3>
+        <div class="status-step {% if request.status == 'pending' %}active{% endif %}">⏳ Pending - Finding electrician...</div>
+        <div class="status-step {% if request.status == 'assigned' %}active{% endif %} {% if request.status == 'completed' %}completed{% endif %}">✅ Assigned - Electrician on the way</div>
+        <div class="status-step {% if request.status == 'working' %}active{% endif %} {% if request.status == 'completed' %}completed{% endif %}">🔧 Working - Electrician is fixing</div>
+        <div class="status-step {% if request.status == 'completed' %}active completed{% endif %}">🎉 Completed - Job done!</div>
+        
+        <p style="margin-top:20px;"><a href="/customer/my-requests/">← Back to My Requests</a></p>
+    </div>
+</body>
+</html>
